@@ -2,7 +2,11 @@
 #include <stdint.h>
 #include <tree_sitter/parser.h>
 #include <stdio.h>
+#ifdef __wasi__
+// WASI doesn't provide real signals; we don't use them here, so skip include.
+#else
 #include <signal.h>
+#endif
 
 
 enum TokenType {
@@ -42,7 +46,7 @@ void tree_sitter_bison_external_scanner_deserialize(
    When calling, the lookahead must be a quote, and when it ends the lookahead will be
    the caracter just after the closing quote.
  */
-void eat_entire_string(TSLexer* lexer, int32_t quote_symbol) {
+static void eat_entire_string(TSLexer* lexer, int32_t quote_symbol) {
   lexer->advance(lexer, false);
 
   bool backslash_active = false;
@@ -61,7 +65,7 @@ void eat_entire_string(TSLexer* lexer, int32_t quote_symbol) {
   }
 }
 
-void eat_entire_multiline_comment(TSLexer* lexer) {
+static void eat_entire_multiline_comment(TSLexer* lexer) {
 
   int32_t previous_char = 0;
   lexer->advance(lexer, false);
@@ -76,7 +80,7 @@ void eat_entire_multiline_comment(TSLexer* lexer) {
   }
 }
 
-void eat_entire_simple_comment(TSLexer* lexer) {
+static void eat_entire_simple_comment(TSLexer* lexer) {
 
   lexer->advance(lexer, false);
 
@@ -89,7 +93,7 @@ void eat_entire_simple_comment(TSLexer* lexer) {
   }
 }
 
-void eat_entire_comment(TSLexer* lexer) {
+static void eat_entire_comment(TSLexer* lexer) {
   if (!lexer->eof(lexer)) {
 	lexer->advance(lexer, false);
 	if (lexer->lookahead == '*') {
@@ -103,7 +107,7 @@ void eat_entire_comment(TSLexer* lexer) {
   }
 }
 
-void error_recovery(TSLexer* lexer) {
+static void error_recovery(TSLexer* lexer) {
   while (!lexer->eof(lexer)) {
 	switch (lexer->lookahead) {
 	case '\"':
